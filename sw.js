@@ -1,6 +1,14 @@
 // Service worker: red primero, caché como respaldo (offline).
-const CACHE = "cascada-v1";
-const ASSETS = ["./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "cascada-v2";
+const ASSETS = [
+  "./index.html",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -27,6 +35,13 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.match(event.request).then((hit) => {
+          if (hit) return hit;
+          // Navegación offline: sirve la app aunque la URL no esté en caché.
+          if (event.request.mode === "navigate") return caches.match("./index.html");
+          return undefined;
+        })
+      )
   );
 });
